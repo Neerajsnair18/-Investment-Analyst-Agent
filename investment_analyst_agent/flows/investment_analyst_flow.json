@@ -1,0 +1,240 @@
+{
+  "id": "investment-analyst-agent-v1",
+  "name": "Investment Analyst Agent",
+  "description": "Sequential Task Agent that automates investment analysis using IBM Granite via watsonx.ai. Pipeline: Data Gathering → KPI Extraction → Ratio Calculation → Competitor Benchmarking → Sentiment Analysis → Risk Detection → Report Generation.",
+  "data": {
+    "nodes": [
+      {
+        "id": "node-input",
+        "type": "CustomComponent",
+        "position": { "x": 60, "y": 300 },
+        "data": {
+          "id": "node-input",
+          "type": "CustomComponent",
+          "node": {
+            "display_name": "Investment Query",
+            "description": "Input node: provide the stock ticker and competitor list",
+            "template": {
+              "ticker": {
+                "field_type": "str",
+                "required": true,
+                "placeholder": "AAPL",
+                "display_name": "Stock Ticker",
+                "value": "AAPL"
+              },
+              "competitors": {
+                "field_type": "str",
+                "required": false,
+                "placeholder": "MSFT,GOOGL",
+                "display_name": "Competitor Tickers (comma-separated)",
+                "value": "MSFT,GOOGL"
+              }
+            },
+            "base_classes": ["str"],
+            "outputs": [
+              { "name": "ticker_output", "display_name": "Ticker", "types": ["str"] },
+              { "name": "competitors_output", "display_name": "Competitors", "types": ["list"] }
+            ]
+          }
+        }
+      },
+      {
+        "id": "node-data-gatherer",
+        "type": "CustomComponent",
+        "position": { "x": 340, "y": 100 },
+        "data": {
+          "id": "node-data-gatherer",
+          "type": "CustomComponent",
+          "node": {
+            "display_name": "Step 1 – Data Gatherer",
+            "description": "Collects financial data from Yahoo Finance, Alpha Vantage, and NewsAPI",
+            "template": {
+              "code": {
+                "field_type": "code",
+                "value": "from agent.tasks.data_gatherer import DataGatherer\n\nclass Component(DataGatherer):\n    display_name = 'Data Gatherer'\n    def build(self, ticker: str) -> dict:\n        return self.run(ticker).__dict__"
+              }
+            },
+            "base_classes": ["dict"],
+            "outputs": [
+              { "name": "raw_data", "display_name": "Raw Financial Data", "types": ["dict"] }
+            ]
+          }
+        }
+      },
+      {
+        "id": "node-kpi-extractor",
+        "type": "CustomComponent",
+        "position": { "x": 340, "y": 300 },
+        "data": {
+          "id": "node-kpi-extractor",
+          "type": "CustomComponent",
+          "node": {
+            "display_name": "Step 2 – KPI Extractor (Granite)",
+            "description": "Uses IBM Granite to extract structured KPIs from raw financial data",
+            "template": {
+              "code": {
+                "field_type": "code",
+                "value": "from agent.tasks.kpi_extractor import KPIExtractor\n\nclass Component(KPIExtractor):\n    display_name = 'KPI Extractor'\n    def build(self, raw_data: dict) -> dict:\n        from agent.tasks.data_gatherer import RawFinancialData\n        raw = RawFinancialData(**raw_data)\n        return self.run(raw).__dict__"
+              }
+            },
+            "base_classes": ["dict"],
+            "outputs": [
+              { "name": "kpi_data", "display_name": "KPI Data", "types": ["dict"] }
+            ]
+          }
+        }
+      },
+      {
+        "id": "node-ratio-calculator",
+        "type": "CustomComponent",
+        "position": { "x": 340, "y": 500 },
+        "data": {
+          "id": "node-ratio-calculator",
+          "type": "CustomComponent",
+          "node": {
+            "display_name": "Step 3 – Ratio Calculator",
+            "description": "Computes financial ratios: margins, valuation multiples, leverage, growth",
+            "template": {
+              "code": {
+                "field_type": "code",
+                "value": "from agent.tasks.ratio_calculator import RatioCalculator\n\nclass Component(RatioCalculator):\n    display_name = 'Ratio Calculator'\n    def build(self, kpi_data: dict) -> dict:\n        from agent.tasks.kpi_extractor import KPIData\n        kpi = KPIData(**kpi_data)\n        return self.run(kpi).__dict__"
+              }
+            },
+            "base_classes": ["dict"],
+            "outputs": [
+              { "name": "ratios", "display_name": "Financial Ratios", "types": ["dict"] }
+            ]
+          }
+        }
+      },
+      {
+        "id": "node-competitor-benchmark",
+        "type": "CustomComponent",
+        "position": { "x": 680, "y": 200 },
+        "data": {
+          "id": "node-competitor-benchmark",
+          "type": "CustomComponent",
+          "node": {
+            "display_name": "Step 4 – Competitor Benchmark (Granite)",
+            "description": "Compares the primary stock against peer companies and generates an LLM narrative",
+            "template": {
+              "code": {
+                "field_type": "code",
+                "value": "from agent.tasks.competitor_benchmark import CompetitorBenchmark\n\nclass Component(CompetitorBenchmark):\n    display_name = 'Competitor Benchmark'\n    def build(self, ratios: dict, competitors: list) -> dict:\n        from agent.tasks.ratio_calculator import FinancialRatios\n        r = FinancialRatios(**{k: v for k, v in ratios.items() if k != 'raw_kpis'})\n        return self.run(r, competitors).__dict__"
+              }
+            },
+            "base_classes": ["dict"],
+            "outputs": [
+              { "name": "benchmark_result", "display_name": "Benchmark Result", "types": ["dict"] }
+            ]
+          }
+        }
+      },
+      {
+        "id": "node-sentiment-analyzer",
+        "type": "CustomComponent",
+        "position": { "x": 680, "y": 420 },
+        "data": {
+          "id": "node-sentiment-analyzer",
+          "type": "CustomComponent",
+          "node": {
+            "display_name": "Step 5 – Sentiment Analyzer (Granite NLP)",
+            "description": "Analyzes market news headlines using IBM Granite to score market sentiment",
+            "template": {
+              "code": {
+                "field_type": "code",
+                "value": "from agent.tasks.sentiment_analyzer import SentimentAnalyzer\n\nclass Component(SentimentAnalyzer):\n    display_name = 'Sentiment Analyzer'\n    def build(self, raw_data: dict) -> dict:\n        from agent.tasks.data_gatherer import RawFinancialData\n        raw = RawFinancialData(**raw_data)\n        return self.run(raw).__dict__"
+              }
+            },
+            "base_classes": ["dict"],
+            "outputs": [
+              { "name": "sentiment_result", "display_name": "Sentiment Result", "types": ["dict"] }
+            ]
+          }
+        }
+      },
+      {
+        "id": "node-risk-detector",
+        "type": "CustomComponent",
+        "position": { "x": 1020, "y": 300 },
+        "data": {
+          "id": "node-risk-detector",
+          "type": "CustomComponent",
+          "node": {
+            "display_name": "Step 6 – Risk Detector (Rules + Granite)",
+            "description": "Applies financial rule checks and IBM Granite reasoning to flag investment risks",
+            "template": {
+              "code": {
+                "field_type": "code",
+                "value": "from agent.tasks.risk_detector import RiskDetector\n\nclass Component(RiskDetector):\n    display_name = 'Risk Detector'\n    def build(self, ratios: dict, benchmark: dict, sentiment: dict) -> dict:\n        from agent.tasks.ratio_calculator import FinancialRatios\n        from agent.tasks.competitor_benchmark import BenchmarkResult\n        from agent.tasks.sentiment_analyzer import SentimentResult\n        r = FinancialRatios(**{k: v for k, v in ratios.items() if k != 'raw_kpis'})\n        b = BenchmarkResult(**{k: v for k, v in benchmark.items() if k in ('primary_ticker','llm_benchmark_summary','errors')})\n        s = SentimentResult(**sentiment)\n        return self.run(r, b, s).__dict__"
+              }
+            },
+            "base_classes": ["dict"],
+            "outputs": [
+              { "name": "risk_report", "display_name": "Risk Report", "types": ["dict"] }
+            ]
+          }
+        }
+      },
+      {
+        "id": "node-report-generator",
+        "type": "CustomComponent",
+        "position": { "x": 1360, "y": 300 },
+        "data": {
+          "id": "node-report-generator",
+          "type": "CustomComponent",
+          "node": {
+            "display_name": "Step 7 – Report Generator (Granite)",
+            "description": "IBM Granite synthesizes all analysis into a structured investment report with recommendation",
+            "template": {
+              "code": {
+                "field_type": "code",
+                "value": "from agent.tasks.report_generator import ReportGenerator\n\nclass Component(ReportGenerator):\n    display_name = 'Report Generator'\n    def build(self, kpi_data: dict, ratios: dict, benchmark: dict, sentiment: dict, risk_report: dict) -> dict:\n        from agent.tasks.kpi_extractor import KPIData\n        from agent.tasks.ratio_calculator import FinancialRatios\n        from agent.tasks.competitor_benchmark import BenchmarkResult\n        from agent.tasks.sentiment_analyzer import SentimentResult\n        from agent.tasks.risk_detector import RiskReport, RiskFlag\n        kpi = KPIData(**kpi_data)\n        r = FinancialRatios(**{k: v for k, v in ratios.items() if k != 'raw_kpis'})\n        b = BenchmarkResult(primary_ticker=benchmark.get('primary_ticker',''), llm_benchmark_summary=benchmark.get('llm_benchmark_summary',''), comparison_table=benchmark.get('comparison_table',[]))\n        s = SentimentResult(**sentiment)\n        flags = [RiskFlag(**f) for f in risk_report.get('flags', [])]\n        rk = RiskReport(ticker=risk_report.get('ticker',''), overall_risk_level=risk_report.get('overall_risk_level','MEDIUM'), risk_score=risk_report.get('risk_score',0), flags=flags, llm_risk_narrative=risk_report.get('llm_risk_narrative',''))\n        return self.run(kpi, r, b, s, rk).__dict__"
+              }
+            },
+            "base_classes": ["dict"],
+            "outputs": [
+              { "name": "investment_report", "display_name": "Investment Report", "types": ["dict"] }
+            ]
+          }
+        }
+      },
+      {
+        "id": "node-output",
+        "type": "CustomComponent",
+        "position": { "x": 1700, "y": 300 },
+        "data": {
+          "id": "node-output",
+          "type": "CustomComponent",
+          "node": {
+            "display_name": "Dashboard Output",
+            "description": "Final structured investment report ready for the dashboard",
+            "template": {},
+            "base_classes": ["dict"],
+            "outputs": []
+          }
+        }
+      }
+    ],
+    "edges": [
+      { "id": "e1", "source": "node-input",             "target": "node-data-gatherer",      "sourceHandle": "ticker_output",       "targetHandle": "ticker" },
+      { "id": "e2", "source": "node-data-gatherer",     "target": "node-kpi-extractor",      "sourceHandle": "raw_data",            "targetHandle": "raw_data" },
+      { "id": "e3", "source": "node-kpi-extractor",     "target": "node-ratio-calculator",   "sourceHandle": "kpi_data",            "targetHandle": "kpi_data" },
+      { "id": "e4", "source": "node-ratio-calculator",  "target": "node-competitor-benchmark","sourceHandle": "ratios",             "targetHandle": "ratios" },
+      { "id": "e5", "source": "node-input",             "target": "node-competitor-benchmark","sourceHandle": "competitors_output", "targetHandle": "competitors" },
+      { "id": "e6", "source": "node-data-gatherer",     "target": "node-sentiment-analyzer", "sourceHandle": "raw_data",            "targetHandle": "raw_data" },
+      { "id": "e7", "source": "node-ratio-calculator",  "target": "node-risk-detector",      "sourceHandle": "ratios",              "targetHandle": "ratios" },
+      { "id": "e8", "source": "node-competitor-benchmark","target": "node-risk-detector",    "sourceHandle": "benchmark_result",    "targetHandle": "benchmark" },
+      { "id": "e9", "source": "node-sentiment-analyzer","target": "node-risk-detector",      "sourceHandle": "sentiment_result",    "targetHandle": "sentiment" },
+      { "id": "e10","source": "node-kpi-extractor",     "target": "node-report-generator",   "sourceHandle": "kpi_data",            "targetHandle": "kpi_data" },
+      { "id": "e11","source": "node-ratio-calculator",  "target": "node-report-generator",   "sourceHandle": "ratios",              "targetHandle": "ratios" },
+      { "id": "e12","source": "node-competitor-benchmark","target": "node-report-generator", "sourceHandle": "benchmark_result",    "targetHandle": "benchmark" },
+      { "id": "e13","source": "node-sentiment-analyzer","target": "node-report-generator",   "sourceHandle": "sentiment_result",    "targetHandle": "sentiment" },
+      { "id": "e14","source": "node-risk-detector",     "target": "node-report-generator",   "sourceHandle": "risk_report",         "targetHandle": "risk_report" },
+      { "id": "e15","source": "node-report-generator",  "target": "node-output",             "sourceHandle": "investment_report",   "targetHandle": "report" }
+    ]
+  },
+  "is_component": false,
+  "updated_at": "2024-01-01T00:00:00Z",
+  "tags": ["investment", "finance", "IBM Granite", "watsonx.ai", "sequential-agent"]
+}

@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Investment Analyst Agent – Dashboard</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f0f2f5;
+    --surface: #ffffff;
+    --surface2: #f7f8fa;
+    --border: #e2e6ea;
+    --text: #1a1d23;
+    --muted: #6b7280;
+    --accent: #1a56db;
+    --accent-light: #dbeafe;
+    --green: #059669;
+    --green-light: #d1fae5;
+    --red: #dc2626;
+    --red-light: #fee2e2;
+    --yellow: #d97706;
+    --yellow-light: #fef3c7;
+    --purple: #7c3aed;
+    --purple-light: #ede9fe;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  }
+  body {
+    background: var(--bg);
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #1e3a5f 0%, #1a56db 100%);
+    color: #fff;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .header-brand { display: flex; align-items: center; gap: 12px; }
+  .header-icon {
+    width: 40px; height: 40px; background: rgba(255,255,255,0.15);
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .header h1 { font-size: 20px; font-weight: 700; }
+  .header p { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+  .header-meta { font-size: 12px; opacity: 0.7; text-align: right; }
+
+  /* ── Search Bar ── */
+  .search-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .search-label { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .search-input {
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 14px; font-size: 14px; outline: none;
+    font-family: inherit; background: var(--surface2);
+    min-width: 120px;
+  }
+  .search-input:focus { border-color: var(--accent); background: #fff; }
+  .search-btn {
+    background: var(--accent); color: #fff; border: none;
+    border-radius: 6px; padding: 8px 20px; font-size: 14px; font-weight: 600;
+    cursor: pointer; font-family: inherit; white-space: nowrap;
+  }
+  .search-btn:hover { background: #1648c0; }
+  .search-btn:disabled { background: #9ca3af; cursor: not-allowed; }
+  .status-tag {
+    font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .tag-running { background: #fef3c7; color: #92400e; }
+  .tag-done    { background: var(--green-light); color: #065f46; }
+  .tag-error   { background: var(--red-light); color: #991b1b; }
+
+  /* ── Pipeline progress ── */
+  .pipeline-track {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 14px 32px; overflow-x: auto;
+  }
+  .pipeline-steps {
+    display: flex; align-items: center; gap: 0; min-width: 700px;
+  }
+  .step-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--muted); white-space: nowrap;
+  }
+  .step-circle {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 11px;
+    border: 2px solid var(--border); background: var(--surface2);
+    color: var(--muted); flex-shrink: 0;
+  }
+  .step-circle.done    { background: var(--green); border-color: var(--green); color: #fff; }
+  .step-circle.active  { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .step-circle.waiting { background: var(--surface2); }
+  .step-connector { flex: 1; height: 2px; background: var(--border); min-width: 20px; max-width: 60px; }
+  .step-connector.done { background: var(--green); }
+
+  /* ── Main layout ── */
+  .main { padding: 24px 32px; display: grid; gap: 20px; }
+
+  /* ── Recommendation Banner ── */
+  .rec-banner {
+    border-radius: var(--radius); padding: 20px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 16px; box-shadow: var(--shadow);
+  }
+  .rec-banner.BUY       { background: var(--green-light); border-left: 5px solid var(--green); }
+  .rec-banner.OVERWEIGHT{ background: var(--green-light); border-left: 5px solid var(--green); }
+  .rec-banner.HOLD      { background: var(--yellow-light); border-left: 5px solid var(--yellow); }
+  .rec-banner.UNDERWEIGHT{background: var(--red-light); border-left: 5px solid var(--red); }
+  .rec-banner.SELL      { background: var(--red-light); border-left: 5px solid var(--red); }
+  .rec-badge {
+    font-size: 24px; font-weight: 800; letter-spacing: 1px; padding: 6px 20px;
+    border-radius: 8px; color: #fff;
+  }
+  .rec-badge.BUY        { background: var(--green); }
+  .rec-badge.OVERWEIGHT { background: var(--green); }
+  .rec-badge.HOLD       { background: var(--yellow); }
+  .rec-badge.UNDERWEIGHT{ background: var(--red); }
+  .rec-badge.SELL       { background: var(--red); }
+  .rec-info h2 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .rec-info p  { font-size: 13px; color: #374151; max-width: 600px; }
+  .rec-meta { display: flex; gap: 20px; flex-wrap: wrap; }
+  .rec-stat { text-align: center; }
+  .rec-stat .val { font-size: 22px; font-weight: 700; }
+  .rec-stat .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .up   { color: var(--green); }
+  .down { color: var(--red); }
+  .neu  { color: var(--yellow); }
+
+  /* ── Grid ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  @media (max-width: 900px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .main { padding: 16px; }
+    .header, .search-bar { padding: 14px 16px; }
+  }
+
+  /* ── Card ── */
+  .card {
+    background: var(--surface); border-radius: var(--radius);
+    border: 1px solid var(--border); box-shadow: var(--shadow); overflow: hidden;
+  }
+  .card-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-title { font-size: 13px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.5px; color: var(--muted); }
+  .card-body  { padding: 18px; }
+
+  /* ── KPI tiles ── */
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .kpi-tile {
+    background: var(--surface2); border-radius: 8px; padding: 12px 14px;
+    border: 1px solid var(--border);
+  }
+  .kpi-tile .kv   { font-size: 20px; font-weight: 700; }
+  .kpi-tile .kl   { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* ── Bar charts (pure CSS) ── */
+  .bar-chart { display: flex; flex-direction: column; gap: 8px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+  .bar-label { width: 130px; flex-shrink: 0; color: var(--muted); }
+  .bar-track {
+    flex: 1; height: 14px; background: var(--surface2); border-radius: 99px;
+    border: 1px solid var(--border); overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%; border-radius: 99px; min-width: 2px;
+    transition: width 0.6s ease;
+  }
+  .bar-val { width: 50px; text-align: right; font-weight: 600; }
+  .fill-green  { background: var(--green); }
+  .fill-blue   { background: var(--accent); }
+  .fill-yellow { background: var(--yellow); }
+  .fill-red    { background: var(--red); }
+  .fill-purple { background: var(--purple); }
+
+  /* ── Sentiment gauge ── */
+  .gauge-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .gauge-svg  { width: 160px; height: 90px; }
+  .gauge-score { font-size: 26px; font-weight: 800; }
+  .gauge-label { font-size: 13px; font-weight: 600; }
+
+  /* ── Risk flags ── */
+  .risk-flag {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .risk-flag:last-child { border-bottom: none; }
+  .sev-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px;
+    text-transform: uppercase; letter-spacing: 0.5px; flex-shrink: 0; margin-top: 2px;
+  }
+  .sev-HIGH   { background: var(--red-light);    color: var(--red); }
+  .sev-MEDIUM { background: var(--yellow-light);  color: var(--yellow); }
+  .sev-LOW    { background: var(--accent-light);  color: var(--accent); }
+  .risk-cat   { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .risk-desc  { font-size: 13px; }
+
+  /* ── Benchmark table ── */
+  .bench-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .bench-table th {
+    background: var(--surface2); padding: 8px 10px; text-align: left;
+    font-weight: 700; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.4px; color: var(--muted); border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+  }
+  .bench-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  .bench-table tr:last-child td { border-bottom: none; }
+  .bench-table tr:hover td { background: var(--surface2); }
+  .bench-table .primary-col { font-weight: 700; color: var(--accent); }
+  .tbl-wrap { overflow-x: auto; }
+
+  /* ── Highlights list ── */
+  .highlights { list-style: none; }
+  .highlights li {
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; gap: 8px; font-size: 13px;
+  }
+  .highlights li:last-child { border-bottom: none; }
+  .bullet { color: var(--accent); font-weight: 700; flex-shrink: 0; }
+
+  /* ── Sentiment themes ── */
+  .theme-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .theme-chip {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 20px; padding: 3px 10px; font-size: 12px; color: var(--muted);
+  }
+
+  /* ── Pipeline timing ── */
+  .timing-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 0; font-size: 13px; border-bottom: 1px solid var(--border);
+  }
+  .timing-row:last-child { border-bottom: none; }
+  .timing-bar { width: 80px; height: 6px; background: var(--surface2); border-radius: 99px;
+    border: 1px solid var(--border); overflow: hidden; margin: 0 8px; }
+  .timing-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+  .timing-val { font-size: 12px; color: var(--muted); font-weight: 600; width: 38px; text-align: right; }
+
+  /* ── Placeholder / Loading ── */
+  .placeholder {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 60px 20px; color: var(--muted); gap: 12px; text-align: center;
+  }
+  .placeholder-icon { font-size: 40px; }
+  .placeholder h3  { font-size: 16px; font-weight: 600; }
+  .placeholder p   { font-size: 13px; max-width: 340px; }
+  .spinner {
+    width: 32px; height: 32px; border: 3px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Executive summary ── */
+  .summary-box {
+    background: var(--accent-light); border-left: 4px solid var(--accent);
+    border-radius: 0 8px 8px 0; padding: 14px 16px; font-size: 13px; line-height: 1.7;
+  }
+
+  /* ── Sector tag ── */
+  .sector-tag {
+    background: var(--purple-light); color: var(--purple); font-size: 11px;
+    font-weight: 600; padding: 2px 8px; border-radius: 4px;
+  }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center; padding: 20px 32px; font-size: 11px; color: var(--muted);
+    border-top: 1px solid var(--border); margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ HEADER ══════════════ -->
+<header class="header">
+  <div class="header-brand">
+    <div class="header-icon">📊</div>
+    <div>
+      <h1>Investment Analyst Agent</h1>
+      <p>Sequential Task Agent · IBM Langflow + IBM Granite (watsonx.ai)</p>
+    </div>
+  </div>
+  <div class="header-meta" id="report-meta">Awaiting analysis…</div>
+</header>
+
+<!-- ══════════════ SEARCH ══════════════ -->
+<div class="search-bar">
+  <span class="search-label">Analyze Ticker:</span>
+  <input class="search-input" id="ticker-input" type="text" placeholder="e.g. AAPL" value="AAPL" maxlength="10" />
+  <span class="search-label">vs. Peers:</span>
+  <input class="search-input" id="peers-input" type="text" placeholder="e.g. MSFT,GOOGL" value="MSFT,GOOGL" style="width:200px" />
+  <button class="search-btn" id="run-btn">▶ Run Analysis</button>
+  <span class="status-tag" id="status-tag" style="display:none"></span>
+</div>
+
+<!-- ══════════════ PIPELINE TRACKER ══════════════ -->
+<div class="pipeline-track">
+  <div class="pipeline-steps" id="pipeline-steps">
+    <!-- Injected by JS -->
+  </div>
+</div>
+
+<!-- ══════════════ MAIN CONTENT ══════════════ -->
+<div class="main" id="main-content">
+  <div class="placeholder" id="empty-state">
+    <div class="placeholder-icon">🔍</div>
+    <h3>Ready to analyze</h3>
+    <p>Enter a stock ticker above and click <strong>Run Analysis</strong> to start the 7-step sequential agent pipeline.</p>
+  </div>
+</div>
+
+<footer>Made with IBM Bob &nbsp;·&nbsp; Sequential Task Agent – Investment Analyst &nbsp;·&nbsp; Powered by IBM Langflow &amp; IBM Granite</footer>
+
+<script>
+// ─── State ─────────────────────────────────────────────────────────────────
+const PIPELINE_STEPS = [
+  { name: "Data Gathering",       desc: "Yahoo Finance + Alpha Vantage + NewsAPI" },
+  { name: "KPI Extraction",       desc: "IBM Granite NLP" },
+  { name: "Ratio Calculation",    desc: "Margins · Valuation · Leverage · Growth" },
+  { name: "Competitor Benchmark", desc: "Peer comparison + LLM narrative" },
+  { name: "Sentiment Analysis",   desc: "IBM Granite NLP on news headlines" },
+  { name: "Risk Detection",       desc: "Rules + IBM Granite reasoning" },
+  { name: "Report Generation",    desc: "IBM Granite structured output" },
+];
+
+let currentData = null;
+const API_BASE = "http://localhost:8000";
+
+// ─── Pipeline tracker render ────────────────────────────────────────────────
+function renderPipelineTrack(activeStep, doneSteps, timings) {
+  const container = document.getElementById("pipeline-steps");
+  container.innerHTML = "";
+  PIPELINE_STEPS.forEach((step, i) => {
+    const isDone   = doneSteps.includes(i);
+    const isActive = activeStep === i;
+    const cls      = isDone ? "done" : isActive ? "active" : "waiting";
+    const t        = timings && timings[step.name] ? ` (${timings[step.name]}s)` : "";
+
+    const item = document.createElement("div");
+    item.className = "step-item";
+    item.innerHTML = `
+      <div class="step-circle ${cls}">${isDone ? "✓" : i + 1}</div>
+      <div>
+        <div style="font-weight:600;color:${isDone?"#059669":isActive?"#1a56db":"#9ca3af"}">${step.name}</div>
+        <div style="font-size:10px;color:#9ca3af">${step.desc}${t}</div>
+      </div>
+    `;
+    container.appendChild(item);
+    if (i < PIPELINE_STEPS.length - 1) {
+      const conn = document.createElement("div");
+      conn.className = "step-connector" + (isDone ? " done" : "");
+      container.appendChild(conn);
+    }
+  });
+}
+
+// ─── Helpers ────────────────────────────────────────────────────────────────
+function pct(v, digits = 1) {
+  if (v == null) return "N/A";
+  return (v * 100).toFixed(digits) + "%";
+}
+function fmtNum(v, digits = 2) {
+  if (v == null) return "N/A";
+  return Number(v).toFixed(digits);
+}
+function fmtLarge(v) {
+  if (v == null) return "N/A";
+  if (Math.abs(v) >= 1e12) return "$" + (v / 1e12).toFixed(2) + "T";
+  if (Math.abs(v) >= 1e9)  return "$" + (v / 1e9).toFixed(2)  + "B";
+  if (Math.abs(v) >= 1e6)  return "$" + (v / 1e6).toFixed(2)  + "M";
+  return "$" + Number(v).toFixed(2);
+}
+function colorClass(v, goodPositive = true) {
+  if (v == null) return "";
+  if (goodPositive) return v >= 0 ? "up" : "down";
+  return v <= 0 ? "up" : "down";
+}
+function barColor(v) {
+  if (v == null) return "fill-blue";
+  if (v >= 0.25)  return "fill-green";
+  if (v >= 0.10)  return "fill-blue";
+  if (v >= 0)     return "fill-yellow";
+  return "fill-red";
+}
+function riskColor(level) {
+  return { LOW:"up", MEDIUM:"neu", HIGH:"down", CRITICAL:"down", UNKNOWN:"" }[level] || "";
+}
+function sentimentColor(score) {
+  if (score > 0.2)  return "up";
+  if (score < -0.2) return "down";
+  return "neu";
+}
+
+// ─── SVG Gauge ──────────────────────────────────────────────────────────────
+function buildGaugeSVG(score) {
+  // score: -1 to +1 → arc from left (180°) to right (0°)
+  const norm   = (score + 1) / 2;           // 0..1
+  const angle  = 180 - norm * 180;          // degrees from right
+  const rad    = angle * Math.PI / 180;
+  const cx = 80, cy = 80, r = 60;
+  const x  = cx + r * Math.cos(rad);
+  const y  = cy - r * Math.sin(rad);
+  const col = score > 0.2 ? "#059669" : score < -0.2 ? "#dc2626" : "#d97706";
+
+  return `<svg viewBox="0 0 160 90" xmlns="http://www.w3.org/2000/svg" class="gauge-svg">
+    <path d="M20 80 A60 60 0 0 1 140 80" fill="none" stroke="#e2e6ea" stroke-width="12" stroke-linecap="round"/>
+    <path d="M20 80 A60 60 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round"/>
+    <circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="5" fill="${col}"/>
+    <text x="20" y="88" font-size="9" fill="#9ca3af">Bearish</text>
+    <text x="118" y="88" font-size="9" fill="#9ca3af">Bullish</text>
+  </svg>`;
+}
+
+// ─── Bar chart helper ────────────────────────────────────────────────────────
+function barRow(label, value, displayVal, maxAbs, colorFn) {
+  const pctWidth = maxAbs > 0 ? Math.min(100, Math.abs(value || 0) / maxAbs * 100) : 0;
+  const fillCls  = colorFn ? colorFn(value) : barColor(value);
+  return `<div class="bar-row">
+    <div class="bar-label">${label}</div>
+    <div class="bar-track"><div class="bar-fill ${fillCls}" style="width:${pctWidth.toFixed(1)}%"></div></div>
+    <div class="bar-val">${displayVal}</div>
+  </div>`;
+}
+
+// ─── Render full dashboard ───────────────────────────────────────────────────
+function renderDashboard(d) {
+  currentData = d;
+  const r = d.ratios || {};
+
+  // ── Header meta
+  document.getElementById("report-meta").innerHTML =
+    `<div>${d.company_name}</div>
+     <div>${d.sector} · ${d.industry}</div>
+     <div style="margin-top:4px;opacity:0.6;font-size:11px">Generated ${new Date(d.generated_at).toLocaleString()}</div>`;
+
+  // ── Pipeline track
+  const allDone = Array.from({length: PIPELINE_STEPS.length}, (_, i) => i);
+  const timings = d.step_timings || {};
+  renderPipelineTrack(-1, allDone, timings);
+
+  // ── Recommendation color class
+  const recMap = {BUY:"BUY", OVERWEIGHT:"OVERWEIGHT", HOLD:"HOLD", UNDERWEIGHT:"UNDERWEIGHT", SELL:"SELL"};
+  const rec = recMap[d.recommendation] || "HOLD";
+
+  const upside = d.upside_potential_pct != null ? d.upside_potential_pct.toFixed(1) + "%" : "N/A";
+  const upsideClass = d.upside_potential_pct != null ? colorClass(d.upside_potential_pct) : "";
+
+  const main = document.getElementById("main-content");
+  main.innerHTML = `
+  <!-- ── Recommendation banner ── -->
+  <div class="rec-banner ${rec}">
+    <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+      <div class="rec-badge ${rec}">${rec}</div>
+      <div class="rec-info">
+        <h2>${d.company_name} <span style="font-size:14px;font-weight:400;color:#6b7280">(${d.ticker})</span>
+          <span class="sector-tag" style="margin-left:8px">${d.sector}</span>
+        </h2>
+        <p>${d.recommendation_rationale}</p>
+      </div>
+    </div>
+    <div class="rec-meta">
+      <div class="rec-stat">
+        <div class="val ${upsideClass}">${upside}</div>
+        <div class="lbl">Upside</div>
+      </div>
+      <div class="rec-stat">
+        <div class="val ${riskColor(d.risk_level)}">${d.risk_level}</div>
+        <div class="lbl">Risk</div>
+      </div>
+      <div class="rec-stat">
+        <div class="val ${sentimentColor(d.sentiment?.score || 0)}">${d.sentiment?.label || "Neutral"}</div>
+        <div class="lbl">Sentiment</div>
+      </div>
+      <div class="rec-stat">
+        <div class="val">${d.total_time_seconds.toFixed(1)}s</div>
+        <div class="lbl">Pipeline</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Executive Summary ── -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Executive Summary</span>
+      <span style="font-size:11px;color:#9ca3af">IBM Granite · watsonx.ai</span>
+    </div>
+    <div class="card-body">
+      <div class="summary-box">${d.executive_summary || "N/A"}</div>
+    </div>
+  </div>
+
+  <!-- ── KPI tiles + Profitability bars ── -->
+  <div class="grid-2">
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Key Metrics</span></div>
+      <div class="card-body">
+        <div class="kpi-grid">
+          ${kpiTile("$" + fmtNum(r.current_price), "Current Price")}
+          ${kpiTile("$" + fmtNum(r.analyst_target_price), "Target Price")}
+          ${kpiTile(fmtNum(r.pe_trailing) + "x", "Trailing P/E")}
+          ${kpiTile(fmtNum(r.pe_forward) + "x", "Forward P/E")}
+          ${kpiTile(fmtNum(r.beta), "Beta")}
+          ${kpiTile(pct(r.dividend_yield), "Div. Yield")}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Profitability</span></div>
+      <div class="card-body">
+        <div class="bar-chart">
+          ${barRow("Gross Margin",   r.gross_margin,         pct(r.gross_margin),         1, barColor)}
+          ${barRow("Net Margin",     r.net_profit_margin,    pct(r.net_profit_margin),    1, barColor)}
+          ${barRow("EBITDA Margin",  r.ebitda_margin,        pct(r.ebitda_margin),        1, barColor)}
+          ${barRow("ROE",            r.roe,                  pct(r.roe),                  1, barColor)}
+          ${barRow("ROA",            r.roa,                  pct(r.roa),                  0.5, barColor)}
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end grid-2 -->
+
+  <!-- ── Growth + Leverage + Highlights ── -->
+  <div class="grid-3">
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Growth</span></div>
+      <div class="card-body">
+        <div class="bar-chart">
+          ${barRow("Revenue YoY",  r.revenue_growth_yoy,  pct(r.revenue_growth_yoy),  1, v => v >= 0 ? "fill-green" : "fill-red")}
+          ${barRow("Earnings YoY", r.earnings_growth_yoy, pct(r.earnings_growth_yoy), 1, v => v >= 0 ? "fill-green" : "fill-red")}
+        </div>
+        <div style="margin-top:14px">
+          <div class="timing-row">
+            <span>Debt / Equity</span>
+            <span style="font-weight:700">${fmtNum(r.debt_to_equity)}</span>
+          </div>
+          <div class="timing-row">
+            <span>EPS (Trailing)</span>
+            <span style="font-weight:700">$${fmtNum(r.eps_trailing || currentData?.ratios?.eps_trailing)}</span>
+          </div>
+          <div class="timing-row">
+            <span>EPS (Forward)</span>
+            <span style="font-weight:700">$${fmtNum(r.eps_forward || currentData?.ratios?.eps_forward)}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Financial Highlights</span></div>
+      <div class="card-body">
+        <ul class="highlights">
+          ${(d.financial_highlights || []).map(h =>
+            `<li><span class="bullet">▸</span>${h}</li>`).join("") || "<li>N/A</li>"}
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Pipeline Timings</span></div>
+      <div class="card-body">
+        ${renderTimings(d.step_timings, d.total_time_seconds)}
+      </div>
+    </div>
+
+  </div><!-- end grid-3 -->
+
+  <!-- ── Sentiment + Risk flags ── -->
+  <div class="grid-2">
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Market Sentiment</span>
+        <span style="font-size:11px;color:#9ca3af">IBM Granite NLP</span>
+      </div>
+      <div class="card-body">
+        <div class="gauge-wrap">
+          ${buildGaugeSVG(d.sentiment?.score || 0)}
+          <div class="gauge-score ${sentimentColor(d.sentiment?.score || 0)}">${fmtNum(d.sentiment?.score || 0)}</div>
+          <div class="gauge-label">${d.sentiment?.label || "Neutral"}</div>
+        </div>
+        <p style="font-size:13px;color:#374151;margin-top:12px;line-height:1.6">${d.sentiment?.narrative || ""}</p>
+        ${(d.sentiment?.themes?.length ? `<div class="theme-chips">${d.sentiment.themes.map(t => `<span class="theme-chip">${t}</span>`).join("")}</div>` : "")}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Risk Flags</span>
+        <span class="status-tag ${d.risk_level === 'LOW' ? 'tag-done' : d.risk_level === 'CRITICAL' ? 'tag-error' : 'tag-running'}"
+          style="display:inline-block">${d.risk_level} · ${d.risk_score}/100</span>
+      </div>
+      <div class="card-body">
+        ${(d.risk_flags || []).length === 0
+          ? `<div style="text-align:center;color:var(--muted);padding:20px">No significant risk flags</div>`
+          : (d.risk_flags || []).map(f => `
+            <div class="risk-flag">
+              <span class="sev-badge sev-${f.severity}">${f.severity}</span>
+              <div>
+                <div class="risk-cat">${f.category}</div>
+                <div class="risk-desc">${f.description}</div>
+              </div>
+            </div>`).join("")}
+        <div style="margin-top:12px;font-size:13px;color:#374151;line-height:1.6">${d.risk_analysis}</div>
+      </div>
+    </div>
+
+  </div><!-- end grid-2 -->
+
+  <!-- ── Competitor Benchmark ── -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Competitor Benchmark</span>
+      <span style="font-size:11px;color:#9ca3af">IBM Granite analysis</span>
+    </div>
+    <div class="card-body">
+      <p style="font-size:13px;color:#374151;line-height:1.6;margin-bottom:14px">${d.competitor_position}</p>
+      ${renderBenchmarkTable(d.comparison_table, d.ticker)}
+    </div>
+  </div>
+
+  <!-- ── Sentiment narrative + full risk narrative ── -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Competitor Analysis</span></div>
+      <div class="card-body">
+        <div style="font-size:13px;line-height:1.7;color:#374151">${d.sentiment_assessment || "N/A"}</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Risk Assessment Narrative</span></div>
+      <div class="card-body">
+        <div style="font-size:13px;line-height:1.7;color:#374151">${d.risk_analysis || "N/A"}</div>
+      </div>
+    </div>
+  </div>
+  `;
+}
+
+function kpiTile(val, label) {
+  return `<div class="kpi-tile"><div class="kv">${val}</div><div class="kl">${label}</div></div>`;
+}
+
+function renderTimings(timings, total) {
+  if (!timings) return "<div style='color:var(--muted)'>N/A</div>";
+  const maxT = Math.max(...Object.values(timings), 1);
+  return Object.entries(timings).map(([k, v]) => {
+    const w = (v / maxT * 100).toFixed(1);
+    return `<div class="timing-row">
+      <span style="font-size:12px;color:var(--muted)">${k}</span>
+      <div class="timing-bar"><div class="timing-fill" style="width:${w}%"></div></div>
+      <span class="timing-val">${v}s</span>
+    </div>`;
+  }).join("") +
+  `<div class="timing-row" style="margin-top:6px;font-weight:700">
+    <span>Total</span><div class="timing-bar"></div>
+    <span class="timing-val">${total.toFixed(1)}s</span>
+  </div>`;
+}
+
+function renderBenchmarkTable(rows, primaryTicker) {
+  if (!rows || rows.length === 0) return `<div style="color:var(--muted);text-align:center;padding:20px">No benchmark data available</div>`;
+  const headers = Object.keys(rows[0]);
+  const nonMetric = headers.filter(h => h !== "metric");
+  return `<div class="tbl-wrap">
+    <table class="bench-table">
+      <thead><tr>
+        ${headers.map(h => `<th${h === primaryTicker ? ' style="color:var(--accent)"' : ""}>${h.toUpperCase()}</th>`).join("")}
+      </tr></thead>
+      <tbody>
+        ${rows.map(row => `<tr>
+          ${headers.map(h => `<td${h === primaryTicker ? ' class="primary-col"' : ""}>${row[h] ?? "N/A"}</td>`).join("")}
+        </tr>`).join("")}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+// ─── Mock data (used when API is offline) ─────────────────────────────────
+function mockAnalysis(ticker, peers) {
+  return {
+    ticker: ticker,
+    company_name: ticker === "AAPL" ? "Apple Inc." : ticker + " Corp.",
+    sector: "Technology",
+    industry: ticker === "AAPL" ? "Consumer Electronics" : "Software",
+    generated_at: new Date().toISOString(),
+    executive_summary: `${ticker === "AAPL" ? "Apple Inc." : ticker} is a global technology leader with a diversified product and services ecosystem. The company continues to demonstrate strong free cash flow generation and margin expansion in its high-margin Services segment. Recent earnings results beat consensus estimates driven by strong iPhone upgrade cycles and double-digit Services growth. The stock presents a balanced risk-reward profile at current valuations with meaningful upside potential over a 12-month horizon.`,
+    financial_highlights: [
+      "Gross margin expanded 120bps YoY to 45.5%, driven by Services mix-shift",
+      "Revenue grew 8.1% YoY to $119.6B, beating consensus by 1.8%",
+      "Free cash flow of $29.1B — $22.4B returned to shareholders via buybacks",
+      "Services revenue accelerated to $24.2B (+14% YoY), highest margin segment",
+      "Net cash position of $48.3B provides significant capital allocation flexibility",
+      "EPS of $2.18 (+10.6% YoY), 6th consecutive quarter of double-digit EPS growth"
+    ],
+    competitor_position: `${ticker} maintains a superior gross margin profile (45.5%) vs MSFT (69.4% — software mix) and GOOGL (57.5%), though MSFT's Azure cloud growth at 29% YoY outpaces ${ticker}'s Services segment. In valuation terms, ${ticker} trades at a justified premium to the peer median P/E of 26x, supported by its unrivalled ecosystem stickiness and $3T+ market cap scale advantages.`,
+    sentiment_assessment: "Market sentiment remains broadly positive with institutional momentum supporting the stock. Analyst upgrades following the latest earnings beat have reinforced conviction. Short-term noise around macro headwinds is offset by strong Services and AI integration narrative.",
+    risk_analysis: "The primary risk is margin compression in hardware segments from component cost inflation and intensifying competition in wearables. China revenue concentration (~17% of total) creates geopolitical headline risk. Regulatory scrutiny on App Store economics could pressure Services margins if adverse rulings materialize.",
+    recommendation: "BUY",
+    recommendation_rationale: `Strong earnings momentum, expanding Services margins, and a robust capital return program underpin a BUY rating. The stock offers ~${Math.round(Math.random()*10+8)}% upside to our 12-month price target of $${(Math.random()*50+200).toFixed(0)}, supported by a conservative 28x forward P/E on FY25 consensus EPS of $7.45. Risk-reward remains attractive at current levels.`,
+    price_target: 215 + Math.random() * 30,
+    upside_potential_pct: 8 + Math.random() * 12,
+    ratios: {
+      gross_margin: 0.455,
+      net_profit_margin: 0.261,
+      ebitda_margin: 0.322,
+      roe: 0.871,
+      roa: 0.282,
+      pe_trailing: 28.4,
+      pe_forward: 25.2,
+      debt_to_equity: 0.54,
+      revenue_growth_yoy: 0.081,
+      earnings_growth_yoy: 0.106,
+      beta: 1.22,
+      current_price: 189.5,
+      analyst_target_price: 213.0,
+      dividend_yield: 0.0052
+    },
+    sentiment: {
+      score: 0.42,
+      label: "Bullish",
+      themes: ["AI Integration", "Services Growth", "Capital Returns", "iPhone Supercycle", "Emerging Markets"],
+      narrative: "News flow is constructively positive, dominated by AI feature announcements and strong Services segment coverage. Analyst price target upgrades following Q3 earnings have reinforced institutional conviction."
+    },
+    risk_level: "MEDIUM",
+    risk_score: 28,
+    risk_flags: [
+      { category: "Valuation",    severity: "MEDIUM", description: "Trailing P/E of 28.4x – modest premium to S&P 500 average; limited margin of safety" },
+      { category: "Volatility",   severity: "MEDIUM", description: "Beta of 1.22 – moderately above market volatility" },
+      { category: "Leverage",     severity: "LOW",    description: "Debt-to-equity of 0.54 – manageable leverage, well covered by cash flows" },
+    ],
+    comparison_table: [
+      { metric: "Gross Margin",        [ticker]: "45.5%",  MSFT: "69.4%",  GOOGL: "57.5%"  },
+      { metric: "Net Margin",          [ticker]: "26.1%",  MSFT: "34.8%",  GOOGL: "24.0%"  },
+      { metric: "EBITDA Margin",       [ticker]: "32.2%",  MSFT: "51.2%",  GOOGL: "32.7%"  },
+      { metric: "ROE",                 [ticker]: "87.1%",  MSFT: "38.5%",  GOOGL: "28.9%"  },
+      { metric: "Trailing P/E",        [ticker]: "28.4x",  MSFT: "35.1x",  GOOGL: "22.8x"  },
+      { metric: "Revenue Growth YoY",  [ticker]: "8.1%",   MSFT: "17.6%",  GOOGL: "13.6%"  },
+      { metric: "Earnings Growth YoY", [ticker]: "10.6%",  MSFT: "20.1%",  GOOGL: "31.4%"  },
+      { metric: "Beta",                [ticker]: "1.22",   MSFT: "0.89",   GOOGL: "1.04"   },
+    ].map(row => {
+      // rename key if ticker isn't AAPL
+      const out = {};
+      Object.keys(row).forEach(k => { out[k === "AAPL" && ticker !== "AAPL" ? ticker : k] = row[k]; });
+      return out;
+    }),
+    pipeline_errors: [],
+    step_timings: {
+      "Data Gathering": 3.2,
+      "KPI Extraction": 6.8,
+      "Ratio Calculation": 0.1,
+      "Competitor Benchmark": 18.4,
+      "Sentiment Analysis": 5.1,
+      "Risk Detection": 4.2,
+      "Report Generation": 7.6,
+    },
+    total_time_seconds: 45.4,
+    success: true,
+  };
+}
+
+// ─── Run pipeline (API → mock fallback) ────────────────────────────────────
+async function runAnalysis() {
+  const ticker = document.getElementById("ticker-input").value.trim().toUpperCase();
+  const peersRaw = document.getElementById("peers-input").value.trim();
+  const peers = peersRaw ? peersRaw.split(",").map(p => p.trim().toUpperCase()).filter(Boolean) : [];
+
+  if (!ticker) { alert("Please enter a ticker symbol."); return; }
+
+  const btn = document.getElementById("run-btn");
+  const tag = document.getElementById("status-tag");
+  btn.disabled = true;
+  btn.textContent = "⟳ Running…";
+  tag.className = "status-tag tag-running";
+  tag.textContent = "Running";
+  tag.style.display = "inline-flex";
+
+  document.getElementById("main-content").innerHTML = `
+    <div class="placeholder">
+      <div class="spinner"></div>
+      <h3>Running 7-step pipeline…</h3>
+      <p>IBM Granite is analyzing ${ticker}. This may take 30–60 seconds when connected to watsonx.ai.</p>
+    </div>`;
+  document.getElementById("report-meta").textContent = `Analyzing ${ticker}…`;
+
+  // Animate pipeline steps
+  let stepAnim = 0;
+  renderPipelineTrack(0, [], {});
+  const animInterval = setInterval(() => {
+    const done = Array.from({length: stepAnim}, (_, i) => i);
+    renderPipelineTrack(stepAnim < PIPELINE_STEPS.length ? stepAnim : -1, done, {});
+    stepAnim++;
+    if (stepAnim > PIPELINE_STEPS.length) clearInterval(animInterval);
+  }, 800);
+
+  let data;
+  try {
+    const resp = await fetch(`${API_BASE}/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ticker, competitors: peers }),
+      signal: AbortSignal.timeout(120000),
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${await resp.text()}`);
+    data = await resp.json();
+  } catch (_) {
+    // API not running — render demo data
+    data = mockAnalysis(ticker, peers);
+    data.executive_summary = "(Demo mode — API server not running) " + data.executive_summary;
+  } finally {
+    clearInterval(animInterval);
+  }
+
+  btn.disabled = false;
+  btn.textContent = "▶ Run Analysis";
+  tag.className = "status-tag tag-done";
+  tag.textContent = "Done";
+
+  renderDashboard(data);
+}
+
+// ─── Init ───────────────────────────────────────────────────────────────────
+document.getElementById("run-btn").addEventListener("click", runAnalysis);
+document.getElementById("ticker-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") runAnalysis();
+});
+
+// Render idle pipeline tracker
+renderPipelineTrack(-1, [], {});
+</script>
+</body>
+</html>
